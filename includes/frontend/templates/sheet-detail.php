@@ -5,6 +5,10 @@
 
 $data = $sheet->get_data();
 $results = $sheet->calculate();
+$calculator_url = NSS_Shortcodes::get_shortcode_page_url('nss_calculator');
+$my_sheets_url  = !empty($_GET['nss_sheet_id'])
+    ? remove_query_arg('nss_sheet_id')
+    : NSS_Shortcodes::get_shortcode_page_url('nss_my_sheets');
 ?>
 
 <div class="nss-sheet-detail-container">
@@ -64,6 +68,9 @@ $results = $sheet->calculate();
                         <td>Recording Fees</td>
                         <td class="nss-amount"><?php echo NSS_Formatting::currency($results['recording_fees']['total']); ?></td>
                     </tr>
+                    <?php if (floatval($results['miscellaneous_amount'] ?? 0) > 0): ?>
+                    <tr><td>Miscellaneous</td><td class="nss-amount"><?php echo NSS_Formatting::currency($results['miscellaneous_amount']); ?></td></tr>
+                    <?php endif; ?>
                     <tr class="total-row">
                         <td>Total Deductions</td>
                         <td class="nss-amount"><?php echo NSS_Formatting::currency($results['total_deductions']); ?></td>
@@ -77,9 +84,9 @@ $results = $sheet->calculate();
         </div>
 
         <div class="nss-sheet-actions">
-            <a href="#" class="nss-button nss-button-primary nss-edit-sheet" data-sheet-id="<?php echo esc_attr($sheet_id); ?>">Edit Sheet</a>
+            <a href="<?php echo esc_url(add_query_arg('edit_sheet', (int) $sheet_id, $calculator_url)); ?>" class="nss-button nss-button-primary nss-edit-sheet" data-sheet-id="<?php echo esc_attr($sheet_id); ?>">Edit Sheet</a>
             <a href="#" class="nss-button nss-button-secondary nss-download-pdf" data-sheet-id="<?php echo esc_attr($sheet_id); ?>">Download PDF</a>
-            <a href="<?php echo do_shortcode('[nss_my_sheets]'); ?>" class="nss-button nss-button-secondary">Back to Sheets</a>
+            <a href="<?php echo esc_url($my_sheets_url); ?>" class="nss-button nss-button-secondary">Back to Sheets</a>
         </div>
     </div>
 </div>

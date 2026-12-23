@@ -13,7 +13,7 @@ class NSS_REST_API {
 
         // Register AJAX endpoints
         add_action('wp_ajax_nss_calculate', [$this, 'ajax_calculate']);
-        add_action('wp_ajax_nopriv_nss_calculate', [$this, 'ajax_calculate']); // Allow guests to calculate
+        add_action('wp_ajax_nopriv_nss_calculate', [$this, 'ajax_calculate']); // Guests receive an explicit 403 response
         add_action('wp_ajax_nss_save_sheet', [$this, 'ajax_save_sheet']);
         add_action('wp_ajax_nss_delete_sheet', [$this, 'ajax_delete_sheet']);
         add_action('wp_ajax_nss_download_pdf', [$this, 'ajax_download_pdf']);
@@ -120,6 +120,8 @@ class NSS_REST_API {
             return new WP_Error('validation_failed', 'Validation failed', ['status' => 400, 'errors' => $errors]);
         }
 
+        $errors = NSS_Security::validate_sheet_data($sanitized);
+        if ($errors) wp_send_json_error(['message' => implode(' ', $errors)], 400);
         $sheet_id = NSS_Sheet::create($user_id, $sanitized);
 
         if (!$sheet_id) {
@@ -142,7 +144,10 @@ class NSS_REST_API {
         }
 
         $params = $request->get_json_params();
-        if (!$sheet->update($params)) {
+        $sanitized = NSS_Security::sanitize_sheet_data(array_merge($sheet->get_data(), (array)$params));
+        $errors = NSS_Security::validate_sheet_data($sanitized);
+        if ($errors) return new WP_Error('invalid_data', implode(' ', $errors), ['status' => 400]);
+        if (!$sheet->update($sanitized)) {
             return new WP_Error('save_failed', 'Failed to update sheet', ['status' => 500]);
         }
 
@@ -240,11 +245,16 @@ class NSS_REST_API {
     // AJAX handlers
 
     public function ajax_calculate() {
+        if (!is_user_logged_in() || !current_user_can('create_nss_sheets')) {
+            wp_send_json_error(['message' => 'Please sign in to your complimentary NetSeller account.'], 403);
+        }
         check_ajax_referer('nss_frontend_nonce', 'nonce');
 
-        // Allow guests to calculate (no capability check needed)
+        // Guests receive an explicit 403 response (no capability check needed)
         $data      = json_decode(stripslashes($_POST['sheet_data']), true);
         $sanitized = NSS_Security::sanitize_sheet_data($data);
+        $errors = NSS_Security::validate_sheet_data($sanitized);
+        if ($errors) wp_send_json_error(['message' => implode(' ', $errors)], 400);
         $calculator = new NSS_Calculator($sanitized);
         $results = $calculator->calculate();
 
@@ -262,6 +272,27 @@ class NSS_REST_API {
         $data = json_decode(stripslashes($_POST['sheet_data']), true);
 
         $sanitized = NSS_Security::sanitize_sheet_data($data);
+        $errors = NSS_Security::validate_sheet_data($sanitized);
+        if ($errors) wp_send_json_error(['message' => implode(' ', $errors)], 400);
+
+        $existing_id = absint($_POST['sheet_id'] ?? ($data['sheet_id'] ?? 0));
+        if ($existing_id > 0) {
+            if (!NSS_Security::can_edit_sheet($existing_id, $user_id)) {
+                wp_send_json_error(['message' => 'Permission denied.'], 403);
+            }
+            $sheet = new NSS_Sheet($existing_id);
+            if (!$sheet->get_data() || !empty($sheet->get('deleted_at'))) {
+                wp_send_json_error(['message' => 'Sheet not found.'], 404);
+            }
+            if ($sheet->update($sanitized)) {
+                wp_send_json_success(['id' => $existing_id, 'updated' => true]);
+            } else {
+                global $wpdb;
+                $db_error = $wpdb->last_error ?: 'Unknown DB error';
+                wp_send_json_error(['message' => 'Failed to update sheet: ' . $db_error]);
+            }
+        }
+
         $sheet_id = NSS_Sheet::create($user_id, $sanitized);
 
         if ($sheet_id) {

@@ -240,11 +240,6 @@ body {
             <td class="col-debit"><?php echo nss_pdf_amount($results['tax_proration']['prorated_amount']); ?></td>
             <td class="col-credit">&mdash;</td>
         </tr>
-        <tr>
-            <td class="col-desc indented">Property Tax Hold (50% of Annual Taxes)</td>
-            <td class="col-debit"><?php echo nss_pdf_amount($results['tax_proration']['tax_hold']); ?></td>
-            <td class="col-credit">&mdash;</td>
-        </tr>
 
         <!-- TITLE CHARGES -->
         <tr class="section-header"><td colspan="3">Title Charges &amp; Escrow / Settlement Charges</td></tr>
@@ -338,6 +333,15 @@ body {
         <tr>
             <td class="col-desc indented">HOA Fees &mdash; ESTIMATE</td>
             <td class="col-debit"><?php echo nss_pdf_amount($sheet_data['hoa_fees']); ?></td>
+            <td class="col-credit">&mdash;</td>
+        </tr>
+        <?php endif; ?>
+
+        <?php if (floatval($results['miscellaneous_amount'] ?? 0) > 0): ?>
+        <tr class="section-header"><td colspan="3">Other Seller Expenses</td></tr>
+        <tr>
+            <td class="col-desc indented">Miscellaneous</td>
+            <td class="col-debit"><?php echo nss_pdf_amount($results['miscellaneous_amount']); ?></td>
             <td class="col-credit">&mdash;</td>
         </tr>
         <?php endif; ?>

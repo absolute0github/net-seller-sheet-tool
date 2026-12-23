@@ -104,7 +104,7 @@ class NSS_Calculator {
     }
 
     /**
-     * Calculate prorated taxes and 50% tax holdback
+     * Calculate prorated taxes without an escrow hold
      *
      * annual_taxes is read from tax_info JSON (user-supplied dollar amount)
      */
@@ -251,7 +251,6 @@ class NSS_Calculator {
             $this->results['loan_payoffs']['total'],
             $this->results['conveyance_fees']['seller_amount'],
             $this->results['tax_proration']['prorated_amount'],
-            $this->results['tax_proration']['tax_hold'],
             $this->results['commission']['amount'],
             $this->results['title_fees']['total'],
         ];
@@ -260,6 +259,8 @@ class NSS_Calculator {
         if (!empty($this->sheet_data['hoa_fees'])) {
             $deductions[] = $this->sheet_data['hoa_fees'];
         }
+
+        $this->results['miscellaneous_amount'] = '0.00';
 
         // Add additional fees (JSON array)
         if (!empty($this->sheet_data['additional_fees'])) {
@@ -270,6 +271,9 @@ class NSS_Calculator {
                 foreach ($additional as $fee) {
                     if (isset($fee['amount'])) {
                         $deductions[] = $fee['amount'];
+                        if (($fee['key'] ?? '') === 'miscellaneous') {
+                            $this->results['miscellaneous_amount'] = NSS_Precision_Math::sum([$this->results['miscellaneous_amount'], $fee['amount']]);
+                        }
                     }
                 }
             }

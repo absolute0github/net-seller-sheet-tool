@@ -7,8 +7,10 @@
 (function($) {
     'use strict';
 
-    // Sheet ID stored after a save (so PDF download doesn't re-save)
+    // Sheet ID stored after a save or loaded for editing
     var currentSheetId = null;
+    var editingSheetId = null;
+    var sheetSaved = false;
     // Last successful results (for PDF re-download from preview)
     var lastFormData = null;
 
@@ -23,6 +25,12 @@
     function initCalculator() {
         if (!$('#nss-calculator-form').length) return;
 
+        var initialSheetId = parseInt($('#nss_sheet_id').val(), 10);
+        if (initialSheetId > 0) {
+            editingSheetId = initialSheetId;
+            currentSheetId = initialSheetId;
+        }
+
         $(document).on('click', '#nss-calculate-btn', function(e) {
             e.preventDefault();
 
@@ -36,7 +44,10 @@
             }
 
             lastFormData = formData;
-            currentSheetId = null; // reset so a new save happens if needed
+            sheetSaved = false;
+            if (!editingSheetId) {
+                currentSheetId = null; // reset so a new save happens if needed
+            }
 
             calculateNet(formData);
         });
@@ -44,6 +55,22 @@
         // Back / Edit buttons (delegated — rendered dynamically)
         $(document).on('click', '#nss-back-btn, #nss-back-btn-bottom', function() {
             showFormView();
+        });
+
+        // Save button in preview
+        $(document).on('click', '#nss-preview-save-btn', function() {
+            var $btn = $(this);
+            var origText = $btn.text();
+            $btn.prop('disabled', true).text('Saving…');
+            saveSheet(
+                function() {
+                    $btn.prop('disabled', false).text('Saved');
+                    setTimeout(function() { $btn.text(editingSheetId ? 'Save Changes' : 'Save Sheet'); }, 2000);
+                },
+                function() {
+                    $btn.prop('disabled', false).text(origText);
+                }
+            );
         });
 
         // Download PDF button in preview
@@ -90,7 +117,7 @@
                 if (response.success) {
                     showSheetPreview(data, response.data);
                 } else {
-                    showError(response.data.message || 'Calculation error.');
+                    showError((response.data && response.data.message) || 'Calculation error. Please refresh and try again.');
                 }
             },
             error: function(xhr, status, error) {
@@ -103,10 +130,12 @@
     // ── AJAX: Save sheet ──────────────────────────────────────────────────────
 
     function saveSheet(onSuccess, onError) {
-        if (currentSheetId) {
+        if (sheetSaved && currentSheetId) {
             onSuccess(currentSheetId);
             return;
         }
+
+        var targetId = editingSheetId || currentSheetId || 0;
 
         $.ajax({
             url:  nssData.ajax_url,
@@ -114,11 +143,14 @@
             data: {
                 action:     'nss_save_sheet',
                 nonce:      nssData.nonce,
+                sheet_id:   targetId,
                 sheet_data: JSON.stringify(lastFormData),
             },
             success: function(response) {
                 if (response.success) {
                     currentSheetId = response.data.id;
+                    editingSheetId = response.data.id;
+                    sheetSaved = true;
                     onSuccess(currentSheetId);
                 } else {
                     var msg = (response.data && response.data.message) ? response.data.message : 'Error saving sheet.';
@@ -265,8 +297,10 @@
         }
 
         // PDF / action buttons
+        var saveLabel = editingSheetId ? 'Save Changes' : 'Save Sheet';
         var bottomAction = nssData.can_save
-            ? '<button type="button" class="nss-button nss-button-primary" id="nss-preview-pdf-btn">Download PDF</button>'
+            ? '<button type="button" class="nss-button nss-button-secondary" id="nss-preview-save-btn">' + saveLabel + '</button>'
+              + '<button type="button" class="nss-button nss-button-primary" id="nss-preview-pdf-btn">Download PDF</button>'
             : '<span class="nss-preview-guest">'
                 + 'Want to download PDFs? <a href="' + nssData.login_url + '">Log in</a>'
                 + ' or <a href="' + nssData.register_url + '">create an account</a>.'
@@ -319,7 +353,7 @@
             + '<tr><td class="nss-pt-desc nss-pt-indent">County Taxes' + prorationDates + '</td>'
             +   '<td class="nss-pt-debit">' + pAmt(r.tax_proration.prorated_amount) + '</td>'
             +   '<td class="nss-pt-credit">\u2014</td></tr>'
-            + row('Property Tax Hold (50% of Annual Taxes)', pAmt(r.tax_proration.tax_hold),    '\u2014')
+
 
             // Title Charges
             + sectionRow('Title Charges &amp; Escrow / Settlement Charges')
@@ -343,6 +377,7 @@
 
             // HOA (conditional)
             + hoaSection
+            + (parseFloat(r.miscellaneous_amount) > 0 ? sectionRow('Other Seller Expenses') + row('Miscellaneous', pAmt(r.miscellaneous_amount), '\u2014') : '')
 
             // Subtotals
             + '<tr class="nss-pt-subtotal">'

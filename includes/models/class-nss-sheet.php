@@ -120,7 +120,7 @@ class NSS_Sheet {
             'loan_payoff_1'        => floatval($data['loan_payoff_1'] ?? $this->data['loan_payoff_1']),
             'loan_payoff_2'        => floatval($data['loan_payoff_2'] ?? $this->data['loan_payoff_2']),
             'loan_payoff_3'        => floatval($data['loan_payoff_3'] ?? $this->data['loan_payoff_3']),
-            'closing_date'         => sanitize_text_field($data['closing_date'] ?? $this->data['closing_date']),
+            'closing_date'         => !empty($data['closing_date']) ? sanitize_text_field($data['closing_date']) : null,
             'hoa_fees'             => floatval($data['hoa_fees'] ?? $this->data['hoa_fees']),
             'tax_info'             => json_encode($data['tax_info'] ?? $this->data['tax_info']),
             'commission_structure' => json_encode($data['commission_structure'] ?? $this->data['commission_structure']),

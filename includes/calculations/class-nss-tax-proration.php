@@ -3,9 +3,9 @@
  * Tax proration calculator
  *
  * Calculates prorated taxes based on user-supplied annual tax amount and closing date.
- * Returns two deduction line items:
+ * Returns the prorated deduction; legacy tax_hold is always zero.
  *   1. prorated_amount — taxes owed from Jan 1 to closing date
- *   2. tax_hold       — 50% of annual taxes (property tax currently due holdback)
+ *   2. tax_hold       — zero (retained for compatibility)
  */
 class NSS_Tax_Proration {
 
@@ -18,7 +18,7 @@ class NSS_Tax_Proration {
     }
 
     /**
-     * Calculate prorated property tax and 50% holdback
+     * Calculate prorated property tax without a holdback
      *
      * @return array {
      *     'annual_taxes':    string,
@@ -46,8 +46,8 @@ class NSS_Tax_Proration {
         $days_owed       = $this->calculate_days_owed();
         $prorated_amount = NSS_Precision_Math::multiply($daily_rate, $days_owed);
 
-        // Line 2: Property Tax Hold = 50% of annual taxes
-        $tax_hold = NSS_Precision_Math::multiply($annual_taxes, '0.50');
+        // No additional tax escrow hold.
+        $tax_hold = '0.00';
 
         return [
             'annual_taxes'    => number_format($annual_taxes, 2, '.', ''),

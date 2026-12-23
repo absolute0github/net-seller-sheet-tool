@@ -2,12 +2,15 @@
 /**
  * My sheets list template
  */
+
+$calculator_url = NSS_Shortcodes::get_shortcode_page_url('nss_calculator');
+$my_sheets_url  = get_permalink() ?: NSS_Shortcodes::get_shortcode_page_url('nss_my_sheets');
 ?>
 
 <div class="nss-my-sheets-container">
     <div class="nss-my-sheets-header">
         <h2>My Sheets</h2>
-        <a href="<?php echo do_shortcode('[nss_calculator]'); ?>" class="nss-button nss-button-primary">Create New Sheet</a>
+        <a href="<?php echo esc_url($calculator_url); ?>" class="nss-button nss-button-primary">Create New Sheet</a>
     </div>
 
     <?php if ($sheets): ?>
@@ -31,8 +34,8 @@
                         <td><?php echo NSS_Formatting::currency($sheet['net_proceeds']); ?></td>
                         <td><?php echo NSS_Formatting::date($sheet['created_at']); ?></td>
                         <td>
-                            <a href="#" class="nss-button-small nss-view-sheet" data-sheet-id="<?php echo esc_attr($sheet['id']); ?>">View</a>
-                            <a href="#" class="nss-button-small nss-edit-sheet" data-sheet-id="<?php echo esc_attr($sheet['id']); ?>">Edit</a>
+                            <a href="<?php echo esc_url(add_query_arg('nss_sheet_id', (int) $sheet['id'], $my_sheets_url)); ?>" class="nss-button-small nss-view-sheet" data-sheet-id="<?php echo esc_attr($sheet['id']); ?>">View</a>
+                            <a href="<?php echo esc_url(add_query_arg('edit_sheet', (int) $sheet['id'], $calculator_url)); ?>" class="nss-button-small nss-edit-sheet" data-sheet-id="<?php echo esc_attr($sheet['id']); ?>">Edit</a>
                             <a href="#" class="nss-button-small nss-delete-sheet" data-sheet-id="<?php echo esc_attr($sheet['id']); ?>">Delete</a>
                         </td>
                     </tr>
@@ -42,7 +45,7 @@
     <?php else: ?>
         <div class="nss-empty-state">
             <p>You haven't created any sheets yet.</p>
-            <a href="<?php echo do_shortcode('[nss_calculator]'); ?>" class="nss-button nss-button-primary">Create Your First Sheet</a>
+            <a href="<?php echo esc_url($calculator_url); ?>" class="nss-button nss-button-primary">Create Your First Sheet</a>
         </div>
     <?php endif; ?>
 </div>

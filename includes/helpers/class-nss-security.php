@@ -91,6 +91,27 @@ class NSS_Security {
      * @return array
      */
     public static function sanitize_sheet_data($data) {
+        $data = is_array($data) ? $data : [];
+        $tax = $data['tax_info'] ?? [];
+        $tax = is_string($tax) ? (json_decode($tax, true) ?: []) : $tax;
+        $commission = $data['commission_structure'] ?? [];
+        $commission = is_string($commission) ? (json_decode($commission, true) ?: []) : $commission;
+        $additional = $data['additional_fees'] ?? [];
+        $additional = is_string($additional) ? (json_decode($additional, true) ?: []) : $additional;
+        $stored_misc = 0;
+        foreach ((array) $additional as $fee) {
+            if (is_array($fee) && ($fee['key'] ?? '') === 'miscellaneous') $stored_misc = $fee['amount'] ?? 0;
+        }
+        $raw_misc = $data['miscellaneous_amount'] ?? $stored_misc;
+        if ($raw_misc === '') $raw_misc = 0;
+        $misc = is_scalar($raw_misc) && is_numeric($raw_misc) && is_finite((float)$raw_misc)
+            ? round((float)$raw_misc, 2) : -1;
+        $other_fees = [];
+        foreach ((array)$additional as $fee) {
+            if (is_array($fee) && ($fee['key'] ?? '') !== 'miscellaneous' && isset($fee['amount']) && is_numeric($fee['amount']) && (float)$fee['amount'] >= 0 && (float)$fee['amount'] <= 999999999.99) {
+                $other_fees[] = ['label'=>sanitize_text_field($fee['label'] ?? ''), 'amount'=>number_format((float)$fee['amount'],2,'.','')];
+            }
+        }
         return [
             'property_address'     => sanitize_text_field($data['property_address'] ?? ''),
             'property_city'        => sanitize_text_field($data['property_city'] ?? ''),
@@ -103,11 +124,13 @@ class NSS_Security {
             'loan_payoff_3'        => floatval($data['loan_payoff_3'] ?? 0),
             'closing_date'         => sanitize_text_field($data['closing_date'] ?? date('Y-m-d')),
             'hoa_fees'             => floatval($data['hoa_fees'] ?? 0),
+            'miscellaneous_amount' => $misc,
+            'additional_fees' => array_merge($other_fees, $misc > 0 ? [['key'=>'miscellaneous', 'label'=>'Miscellaneous', 'amount'=>number_format($misc, 2, '.', '')]] : []),
             'tax_info'             => [
-                'annual_taxes' => floatval($data['annual_taxes'] ?? 0),
+                'annual_taxes' => floatval($data['annual_taxes'] ?? $tax['annual_taxes'] ?? 0),
             ],
             'commission_structure' => [
-                'agent_commission_percentage' => floatval($data['agent_commission_percentage'] ?? 0),
+                'agent_commission_percentage' => floatval($data['agent_commission_percentage'] ?? $commission['agent_commission_percentage'] ?? 0),
             ],
             'seller_pays_full_closing_fee' => !empty($data['seller_pays_full_closing_fee']),
         ];
@@ -202,6 +225,10 @@ class NSS_Security {
             if (!strtotime($data['closing_date'])) {
                 $errors['closing_date'] = 'Invalid closing date';
             }
+        }
+
+        if (isset($data['miscellaneous_amount']) && ($data['miscellaneous_amount'] < 0 || $data['miscellaneous_amount'] > 999999999.99)) {
+            $errors['miscellaneous_amount'] = 'Miscellaneous must be a valid amount from 0 to 999,999,999.99.';
         }
 
         return $errors;
