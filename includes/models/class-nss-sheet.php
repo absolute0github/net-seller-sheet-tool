@@ -67,26 +67,47 @@ class NSS_Sheet {
     public static function create($user_id, $data) {
         global $wpdb;
 
+        $calc_data = [
+            'property_address'             => sanitize_text_field($data['property_address'] ?? ''),
+            'property_city'                => sanitize_text_field($data['property_city'] ?? ''),
+            'property_state'               => sanitize_text_field($data['property_state'] ?? ''),
+            'property_county'              => sanitize_text_field($data['property_county'] ?? ''),
+            'property_zip'                 => sanitize_text_field($data['property_zip'] ?? ''),
+            'sales_price'                  => floatval($data['sales_price'] ?? 0),
+            'loan_payoff_1'                => floatval($data['loan_payoff_1'] ?? 0),
+            'loan_payoff_2'                => floatval($data['loan_payoff_2'] ?? 0),
+            'loan_payoff_3'                => floatval($data['loan_payoff_3'] ?? 0),
+            'closing_date'                 => !empty($data['closing_date']) ? sanitize_text_field($data['closing_date']) : null,
+            'hoa_fees'                     => floatval($data['hoa_fees'] ?? 0),
+            'tax_info'                     => is_array($data['tax_info'] ?? null) ? $data['tax_info'] : [],
+            'commission_structure'         => is_array($data['commission_structure'] ?? null) ? $data['commission_structure'] : [],
+            'additional_fees'              => is_array($data['additional_fees'] ?? null) ? $data['additional_fees'] : [],
+            'seller_pays_full_closing_fee' => !empty($data['seller_pays_full_closing_fee']),
+        ];
+        $calc_results = (new NSS_Calculator($calc_data))->calculate();
+        $net_proceeds = floatval($calc_results['net_proceeds']['net_amount'] ?? 0);
+
         // Prepare data
         $insert_data = [
             'user_id'              => (int) $user_id,
-            'property_address'     => sanitize_text_field($data['property_address'] ?? ''),
-            'property_city'        => sanitize_text_field($data['property_city'] ?? ''),
-            'property_state'       => sanitize_text_field($data['property_state'] ?? ''),
-            'property_county'      => sanitize_text_field($data['property_county'] ?? ''),
-            'property_zip'         => sanitize_text_field($data['property_zip'] ?? ''),
-            'sales_price'          => floatval($data['sales_price'] ?? 0),
-            'loan_payoff_1'        => floatval($data['loan_payoff_1'] ?? 0),
-            'loan_payoff_2'        => floatval($data['loan_payoff_2'] ?? 0),
-            'loan_payoff_3'        => floatval($data['loan_payoff_3'] ?? 0),
-            'closing_date'         => !empty($data['closing_date']) ? sanitize_text_field($data['closing_date']) : null,
-            'hoa_fees'             => floatval($data['hoa_fees'] ?? 0),
-            'tax_info'             => json_encode($data['tax_info'] ?? []),
-            'commission_structure' => json_encode($data['commission_structure'] ?? []),
-            'additional_fees'      => json_encode($data['additional_fees'] ?? []),
+            'property_address'     => $calc_data['property_address'],
+            'property_city'        => $calc_data['property_city'],
+            'property_state'       => $calc_data['property_state'],
+            'property_county'      => $calc_data['property_county'],
+            'property_zip'         => $calc_data['property_zip'],
+            'sales_price'          => $calc_data['sales_price'],
+            'loan_payoff_1'        => $calc_data['loan_payoff_1'],
+            'loan_payoff_2'        => $calc_data['loan_payoff_2'],
+            'loan_payoff_3'        => $calc_data['loan_payoff_3'],
+            'closing_date'         => $calc_data['closing_date'],
+            'hoa_fees'             => $calc_data['hoa_fees'],
+            'tax_info'             => json_encode($calc_data['tax_info']),
+            'commission_structure' => json_encode($calc_data['commission_structure']),
+            'additional_fees'      => json_encode($calc_data['additional_fees']),
+            'net_proceeds'         => $net_proceeds,
         ];
 
-        $formats = ['%d', '%s', '%s', '%s', '%s', '%s', '%f', '%f', '%f', '%f', '%s', '%f', '%s', '%s', '%s'];
+        $formats = ['%d', '%s', '%s', '%s', '%s', '%s', '%f', '%f', '%f', '%f', '%s', '%f', '%s', '%s', '%s', '%f'];
 
         $inserted = $wpdb->insert(
             $wpdb->prefix . 'nss_sheets',
@@ -110,24 +131,49 @@ class NSS_Sheet {
 
         global $wpdb;
 
+        $tax_info = $data['tax_info'] ?? $this->data['tax_info'];
+        $commission_structure = $data['commission_structure'] ?? $this->data['commission_structure'];
+        $additional_fees = $data['additional_fees'] ?? $this->data['additional_fees'];
+
+        $calc_data = [
+            'property_address'             => sanitize_text_field($data['property_address'] ?? $this->data['property_address']),
+            'property_city'                => sanitize_text_field($data['property_city'] ?? $this->data['property_city']),
+            'property_state'               => sanitize_text_field($data['property_state'] ?? $this->data['property_state']),
+            'property_county'              => sanitize_text_field($data['property_county'] ?? $this->data['property_county']),
+            'property_zip'                 => sanitize_text_field($data['property_zip'] ?? $this->data['property_zip']),
+            'sales_price'                  => floatval($data['sales_price'] ?? $this->data['sales_price']),
+            'loan_payoff_1'                => floatval($data['loan_payoff_1'] ?? $this->data['loan_payoff_1']),
+            'loan_payoff_2'                => floatval($data['loan_payoff_2'] ?? $this->data['loan_payoff_2']),
+            'loan_payoff_3'                => floatval($data['loan_payoff_3'] ?? $this->data['loan_payoff_3']),
+            'closing_date'                 => !empty($data['closing_date']) ? sanitize_text_field($data['closing_date']) : null,
+            'hoa_fees'                     => floatval($data['hoa_fees'] ?? $this->data['hoa_fees']),
+            'tax_info'                     => is_array($tax_info) ? $tax_info : (json_decode((string) $tax_info, true) ?: []),
+            'commission_structure'         => is_array($commission_structure) ? $commission_structure : (json_decode((string) $commission_structure, true) ?: []),
+            'additional_fees'              => is_array($additional_fees) ? $additional_fees : (json_decode((string) $additional_fees, true) ?: []),
+            'seller_pays_full_closing_fee' => !empty($data['seller_pays_full_closing_fee']),
+        ];
+        $calc_results = (new NSS_Calculator($calc_data))->calculate();
+        $net_proceeds = floatval($calc_results['net_proceeds']['net_amount'] ?? 0);
+
         $update_data = [
-            'property_address'     => sanitize_text_field($data['property_address'] ?? $this->data['property_address']),
-            'property_city'        => sanitize_text_field($data['property_city'] ?? $this->data['property_city']),
-            'property_state'       => sanitize_text_field($data['property_state'] ?? $this->data['property_state']),
-            'property_county'      => sanitize_text_field($data['property_county'] ?? $this->data['property_county']),
-            'property_zip'         => sanitize_text_field($data['property_zip'] ?? $this->data['property_zip']),
-            'sales_price'          => floatval($data['sales_price'] ?? $this->data['sales_price']),
-            'loan_payoff_1'        => floatval($data['loan_payoff_1'] ?? $this->data['loan_payoff_1']),
-            'loan_payoff_2'        => floatval($data['loan_payoff_2'] ?? $this->data['loan_payoff_2']),
-            'loan_payoff_3'        => floatval($data['loan_payoff_3'] ?? $this->data['loan_payoff_3']),
-            'closing_date'         => !empty($data['closing_date']) ? sanitize_text_field($data['closing_date']) : null,
-            'hoa_fees'             => floatval($data['hoa_fees'] ?? $this->data['hoa_fees']),
-            'tax_info'             => json_encode($data['tax_info'] ?? $this->data['tax_info']),
-            'commission_structure' => json_encode($data['commission_structure'] ?? $this->data['commission_structure']),
-            'additional_fees'      => json_encode($data['additional_fees'] ?? $this->data['additional_fees']),
+            'property_address'     => $calc_data['property_address'],
+            'property_city'        => $calc_data['property_city'],
+            'property_state'       => $calc_data['property_state'],
+            'property_county'      => $calc_data['property_county'],
+            'property_zip'         => $calc_data['property_zip'],
+            'sales_price'          => $calc_data['sales_price'],
+            'loan_payoff_1'        => $calc_data['loan_payoff_1'],
+            'loan_payoff_2'        => $calc_data['loan_payoff_2'],
+            'loan_payoff_3'        => $calc_data['loan_payoff_3'],
+            'closing_date'         => $calc_data['closing_date'],
+            'hoa_fees'             => $calc_data['hoa_fees'],
+            'tax_info'             => json_encode($calc_data['tax_info']),
+            'commission_structure' => json_encode($calc_data['commission_structure']),
+            'additional_fees'      => json_encode($calc_data['additional_fees']),
+            'net_proceeds'         => $net_proceeds,
         ];
 
-        $formats = ['%s', '%s', '%s', '%s', '%s', '%f', '%f', '%f', '%f', '%s', '%f', '%s', '%s', '%s'];
+        $formats = ['%s', '%s', '%s', '%s', '%s', '%f', '%f', '%f', '%f', '%s', '%f', '%s', '%s', '%s', '%f'];
 
         $updated = $wpdb->update(
             $wpdb->prefix . 'nss_sheets',

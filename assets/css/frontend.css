@@ -219,6 +219,12 @@
 }
 
 /* Tables */
+.nss-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
 .nss-sheets-table,
 .nss-results-table {
     width: 100%;
@@ -598,11 +604,63 @@
         font-size: 13px;
     }
 
-    .nss-sheets-table th,
-    .nss-sheets-table td,
     .nss-results-table th,
     .nss-results-table td {
         padding: 8px;
+    }
+
+    /* Stack My Sheets rows into cards on mobile so Actions stay reachable */
+    .nss-sheets-table,
+    .nss-sheets-table tbody,
+    .nss-sheets-table tr,
+    .nss-sheets-table td {
+        display: block;
+        width: 100%;
+        box-sizing: border-box;
+    }
+
+    .nss-sheets-table thead {
+        display: none;
+    }
+
+    .nss-sheets-table tr {
+        border: 1px solid #ddd;
+        border-radius: 6px;
+        margin-bottom: 12px;
+        padding: 6px 10px;
+        background: #fff;
+    }
+
+    .nss-sheets-table td {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+        padding: 6px 0;
+        border-bottom: 1px solid #eee;
+        text-align: right;
+    }
+
+    .nss-sheets-table td:last-child {
+        border-bottom: none;
+    }
+
+    .nss-sheets-table td::before {
+        content: attr(data-label);
+        font-weight: 600;
+        color: #333;
+        text-align: left;
+        flex-shrink: 0;
+    }
+
+    .nss-sheets-table td.nss-sheet-actions-cell {
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        gap: 8px;
+    }
+
+    .nss-sheets-table td.nss-sheet-actions-cell::before {
+        margin-right: auto;
     }
 
     .nss-button {

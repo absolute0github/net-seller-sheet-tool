@@ -64,10 +64,12 @@ $my_sheets_url  = !empty($_GET['nss_sheet_id'])
                         <td>Title Fees</td>
                         <td class="nss-amount"><?php echo NSS_Formatting::currency($results['title_fees']['total']); ?></td>
                     </tr>
+                    <?php if (!empty($results['recording_fees']['total'])): ?>
                     <tr>
                         <td>Recording Fees</td>
                         <td class="nss-amount"><?php echo NSS_Formatting::currency($results['recording_fees']['total']); ?></td>
                     </tr>
+                    <?php endif; ?>
                     <?php if (floatval($results['miscellaneous_amount'] ?? 0) > 0): ?>
                     <tr><td>Miscellaneous</td><td class="nss-amount"><?php echo NSS_Formatting::currency($results['miscellaneous_amount']); ?></td></tr>
                     <?php endif; ?>
