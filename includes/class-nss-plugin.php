@@ -55,6 +55,7 @@ class NSS_Plugin {
 
         // Frontend
         require_once NSS_PLUGIN_DIR . 'includes/frontend/class-nss-shortcodes.php';
+        require_once NSS_PLUGIN_DIR . 'includes/frontend/class-nss-editor-page.php';
 
         // API
         require_once NSS_PLUGIN_DIR . 'includes/api/class-nss-rest-api.php';
@@ -76,6 +77,7 @@ class NSS_Plugin {
         // Initialize components
         new NSS_Admin();
         new NSS_Shortcodes();
+        new NSS_Editor_Page();
         new NSS_REST_API();
         new NSS_Updater();
 

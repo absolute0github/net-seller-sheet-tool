@@ -131,6 +131,13 @@ class NSS_Shortcodes {
             return $cache[$shortcode];
         }
 
+        // Sheet work (create and edit) lives on the separate editor page at /calculator/,
+        // not on the /netseller/ marketing page. NSS_Editor_Page serves that URL.
+        if ($shortcode === 'nss_calculator') {
+            $cache[$shortcode] = home_url('/calculator/');
+            return $cache[$shortcode];
+        }
+
         global $wpdb;
         $like = '%' . $wpdb->esc_like('[' . $shortcode) . '%';
         $preferred_slug = ($shortcode === 'nss_calculator') ? 'netseller' : 'my-sheets';
